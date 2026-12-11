@@ -1,0 +1,102 @@
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Gift, Sparkles, Users, CircleDot, Settings, ChevronRight, RefreshCw, ShieldCheck, Play, Search } from 'lucide-react';
+import { supabase, isConfigured } from './config';
+import { normalizePhone, rouletteCounts } from './logic';
+import './style.css';
+
+const DEMO = [
+  {name:'Germán Piasco',prize:'Vino El Enemigo + 2 copas',provider:'El Enemigo',code:'EC-001'},
+  {name:'Natalia Pellegrini',prize:'Cena de 5 pasos',provider:'Abrasados · Los Toneles',code:'EC-002'},
+  {name:'Rodrigo Perez',prize:'Voucher de compra $100.000',provider:'Blow Max',code:'EC-003'},
+];
+
+function Header({status}) { return <header className="header"><div className="brand"><Sparkles size={26}/><div><span className="eyebrow">ENTRE CIELOS · 2026</span><strong>Entre Estrellas</strong></div></div><span className="pill">{status}</span></header>; }
+function Info({children}) { return <div className="notice">{children}</div>; }
+
+function App(){
+  const [person,setPerson]=useState(null);
+  const [name,setName]=useState(''); const [phone,setPhone]=useState('');
+  const [state,setState]=useState({stage:'simulation',registration_open:true});
+  const [prizes,setPrizes]=useState([]); const [mine,setMine]=useState([]);
+  const [preview,setPreview]=useState(null); const [scratch,setScratch]=useState(false); const [error,setError]=useState('');
+  const [loading,setLoading]=useState(false); const [view,setView]=useState(location.pathname.startsWith('/admin')?'admin':'play');
+  const [adminSession,setAdminSession]=useState(null); const [adminKey,setAdminKey]=useState('');
+  const [people,setPeople]=useState([]); const [results,setResults]=useState([]);
+  const [prizeForm,setPrizeForm]=useState({name:'',provider:'',quantity:1,image_url:''}); const [search,setSearch]=useState('');
+  const demoMode=!isConfigured;
+  const playerKey='entre-estrellas-phone';
+  const stageLabel={simulation:'Simulacro',round1:'Primera ronda',round2:'Segunda ronda',finished:'Sorteo finalizado'}[state.stage]||state.stage;
+
+  async function load(){
+    if (!supabase) return;
+    const [s,p] = await Promise.all([supabase.from('event_state').select('stage,registration_open').eq('id',1).single(), supabase.from('prize_units').select('id,code,name,provider,image_url,status').order('code')]);
+    if (s.data) setState(s.data); if(p.data) setPrizes(p.data);
+  }
+  async function loadMine(mobile){ if(!supabase||!mobile)return; const {data}=await supabase.rpc('get_my_awards',{p_phone:mobile});setMine(data||[]); }
+  async function loadAdmin(){ if(!supabase||!adminSession)return;
+    const [a,b]=await Promise.all([supabase.rpc('admin_people',{p_pin:adminSession}),supabase.rpc('admin_results',{p_pin:adminSession})]);
+    if(a.error||b.error){setError(a.error?.message||b.error?.message);return;}
+    setPeople(a.data||[]);setResults(b.data||[]);
+  }
+  useEffect(()=>{if(!supabase)return;
+    const remembered=localStorage.getItem(playerKey);if(remembered){setPhone(remembered);supabase.rpc('register_player',{p_name:'Usuario existente',p_phone:remembered}).then(({data})=>{if(data)setPerson(data)});loadMine(remembered);}
+    load();const channel=supabase.channel('entre-estrellas-updates').on('postgres_changes',{event:'*',schema:'public',table:'event_state'},()=>load()).on('postgres_changes',{event:'*',schema:'public',table:'prize_units'},()=>load()).subscribe();
+    const interval=setInterval(()=>{load();const mobile=localStorage.getItem(playerKey);if(mobile)loadMine(mobile);},6000);
+    return()=>{clearInterval(interval);supabase.removeChannel(channel)};
+  },[]);
+  useEffect(()=>{if(adminSession)loadAdmin()},[adminSession,state.stage,prizes.length]);
+  const first=mine.find(x=>x.round_num===1), second=mine.find(x=>x.round_num===2);
+  async function register(e){e.preventDefault();setError('');
+    const normalized=normalizePhone(phone);if(name.trim().split(/\s+/).length<2||!normalized){setError('Ingresá nombre completo y un celular argentino válido.');return;}
+    if(demoMode){setPerson({name,phone:normalized});return;}
+    setLoading(true);const {data,error}=await supabase.rpc('register_player',{p_name:name.trim(),p_phone:normalized});setLoading(false);
+    if(error){setError(error.message);return;}
+    setPerson(data);localStorage.setItem(playerKey,normalized);setPhone(normalized);await loadMine(normalized);
+  }
+  async function play(){ if(loading||!person)return;setLoading(true);setError('');
+    if(demoMode){setPreview({name:DEMO[Math.floor(Math.random()*DEMO.length)].prize,code:'TEST-001',provider:'Premio de prueba',simulation:true});setScratch(false);setLoading(false);return;}
+    const {data,error}=await supabase.rpc('play_round',{p_phone:person.phone});setLoading(false);
+    if(error){setError(error.message);return;}
+    setPreview(data);setScratch(false);await loadMine(person.phone);await load();
+  }
+  async function action(method,args={}){setError('');setLoading(true);const {error}=await supabase.rpc(method,{p_pin:adminSession,...args});setLoading(false);if(error)setError(error.message);else{await load();await loadAdmin();}}
+  async function login(e){e.preventDefault();setError('');if(!supabase){setError('Configurá Supabase para utilizar el panel real.');return;}const {data,error}=await supabase.rpc('admin_verify',{p_pin:adminKey});if(error||!data){setError('PIN inválido');return;}setAdminSession(adminKey);}
+  async function addPrize(e){e.preventDefault();await action('admin_add_prize', {p_name:prizeForm.name,p_provider:prizeForm.provider,p_quantity:Number(prizeForm.quantity),p_image_url:prizeForm.image_url||null});setPrizeForm({name:'',provider:'',quantity:1,image_url:''});}
+  const eligible=results.filter(r=>r.round_num===1).length;
+  const assigned=prizes.filter(p=>p.status==='assigned').length;
+  const available=prizes.filter(p=>p.status==='available').length;
+  const counts=rouletteCounts(eligible,available);
+  return <><Header status={stageLabel}/><main className="page"><div className="tabs"><button className={view==='play'?'active':''} onClick={()=>setView('play')}>Participar</button><button className={view==='admin'?'active':''} onClick={()=>setView('admin')}>Administración</button></div>
+  {demoMode&&<Info>Vista demostrativa: conectá Supabase y ejecutá el SQL de instalación para activar el sorteo real.</Info>}
+  {error&&<div className="error" role="alert">{error}</div>}
+  {view==='play'?<section className="panel game">
+    {!person?<><div className="heroicon"><Gift size={45}/></div><h1>Bienvenido a Entre Estrellas</h1><p className="muted">Registrate para descubrir tu premio.</p><form onSubmit={register} className="stack"><label>Nombre y apellido<input value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Germán Piasco" required/></label><label>Celular<input inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Ej. 2615550123" required/></label><button className="primary" disabled={loading}>Ingresar <ChevronRight size={18}/></button></form></>:
+    <><span className="eyebrow">BIENVENIDO/A</span><h1>{person.name}</h1>
+    {state.stage==='simulation'||state.stage==='round1'?<>
+      {state.stage==='simulation'&&<Info>Estás en el simulacro. Podés jugar varias veces: los premios de prueba no afectan los reales.</Info>}
+      {state.stage==='round1'&&first?<Award award={first}/>:<><h2>Elegí una caja de regalo</h2><div className="boxes">{[0,1,2,3,4].map(n=><button key={n} className={'giftbox b'+n} onClick={play} disabled={loading}><span>🎁</span><small>Regalo {n+1}</small></button>)}</div></>}
+    </>:state.stage==='round2'?<>
+      {first?<>{second?<Award award={second}/>:<><h2>¡La ruleta está lista!</h2><p>Ya ganaste tu primer premio. Tenés un intento para conseguir otro.</p><Wheel n={Math.max(1,eligible-results.filter(r=>r.round_num===2).length)}/><button disabled={loading} className="primary" onClick={play}>Girar ruleta <CircleDot size={18}/></button></>}{first&&<Award award={first} compact/>}</>:<Info>No estás habilitado para la ronda 2 porque no participaste en la primera ronda.</Info>}
+    </>:<Info>El sorteo finalizó. ¡Gracias por participar!</Info>}
+    {preview&&<div className="modalOverlay"><div className="reveal panel"><button className="close" onClick={()=>{setPreview(null);setScratch(false)}} aria-label="Cerrar">×</button><Sparkles size={36} color="#d5b477"/><h2>{state.stage==='round2'?'Tu resultado':'¡Descubrí tu regalo!'}</h2>{!scratch?<button className="scratch" onClick={()=>setScratch(true)}>✨ Tocá para revelar ✨</button>:<><h2>{preview.blank?'Seguí participando':preview.name}</h2>{preview.image_url&&<img className="prizeImage" src={preview.image_url} alt={preview.name}/>}<p>{preview.provider||''}</p>{preview.code&&<strong className="code">{preview.code}</strong>}<p className="muted">{preview.simulation?'Premio de simulacro':'Resultado guardado en tu registro'}</p></>}<button className="ghost" onClick={()=>{setPreview(null);setScratch(false)}}>Cerrar</button></div></div>}
+    </>}
+  </section>:<section className="panel admin">{!adminSession?<><h1>Administración</h1><p className="muted">Acceso restringido al organizador.</p><form onSubmit={login} className="stack"><label>PIN de administración<input type="password" value={adminKey} onChange={e=>setAdminKey(e.target.value)} required /></label><button className="primary">Ingresar <ShieldCheck size={18}/></button></form></>:<>
+    <h1>Panel de administración</h1><div className="stats"><Stat n={people.length} t="Registrados"/><Stat n={prizes.length} t="Premios totales"/><Stat n={assigned} t="Asignados"/><Stat n={available} t="Disponibles"/></div>
+    <div className="controls"><h2>Control de las rondas</h2><p>Etapa actual: <b>{stageLabel}</b></p>
+      {state.stage==='simulation'&&<><Info>Modo simulacro activo. Los registros se conservan al iniciar la ronda real; los resultados de prueba no.</Info><label className="check"><input type="checkbox" checked={state.registration_open} onChange={()=>action('admin_toggle_registration',{p_open:!state.registration_open})}/> Registro abierto</label><button className="primary" disabled={loading||people.length===0||prizes.length<people.length} onClick={()=>{if(confirm('¿Iniciar ronda 1 y finalizar el simulacro?'))action('admin_start_round1')}}>Iniciar ronda 1 <Play size={17}/></button></>}
+      {state.stage==='round1'&&<><p>Personas con Premio 1: <b>{eligible} / {people.length}</b></p><button className="primary" disabled={loading||!eligible||!available} onClick={()=>{if(confirm(`¿Cerrar la primera ronda y habilitar la ruleta para ${eligible} colaboradores? Los demás no podrán jugar.`))action('admin_start_round2')}}>Iniciar ronda 2 <CircleDot size={18}/></button>{eligible<people.length&&<Info>{people.length-eligible} personas registradas todavía no participaron. Si avanzás, quedarán fuera de la ruleta.</Info>}</>}
+      {state.stage==='round2'&&<><p>Ruleta: {counts.awards} premios, {counts.blanks} casillas «Seguí participando» (la composición inicial se fija al activar la ronda).</p><button className="primary" disabled={loading} onClick={()=>{if(confirm('¿Finalizar el sorteo?'))action('admin_finish')}}>Finalizar sorteo</button></>}
+    </div>
+    <div className="controls"><h2>Premios</h2>{state.stage==='simulation'&&<form className="formGrid" onSubmit={addPrize}><input placeholder="Premio" value={prizeForm.name} required onChange={e=>setPrizeForm(p=>({...p,name:e.target.value}))}/><input placeholder="Proveedor" value={prizeForm.provider} onChange={e=>setPrizeForm(p=>({...p,provider:e.target.value}))}/><input type="number" min="1" max="300" value={prizeForm.quantity} onChange={e=>setPrizeForm(p=>({...p,quantity:e.target.value}))}/><input placeholder="URL imagen (opcional)" value={prizeForm.image_url} onChange={e=>setPrizeForm(p=>({...p,image_url:e.target.value}))}/><button className="primary" disabled={loading}>Agregar premio</button></form>}
+      <div className="prizelist">{prizes.map(p=><div className="prizerow" key={p.code}><span><b>{p.code}</b> · {p.name}</span><small>{p.status==='assigned'?'Asignado':'Disponible'}</small></div>)}</div>
+    </div>
+    <div className="controls"><h2>Colaboradores y premios</h2><input placeholder="Buscar nombre o premio..." value={search} onChange={e=>setSearch(e.target.value)}/><div className="tableWrap"><table><thead><tr><th>Colaborador</th><th>Premio 1</th><th>Premio 2</th></tr></thead><tbody>{people.filter(p=>p.name.toLowerCase().includes(search.toLowerCase())||results.some(r=>r.phone===p.phone&&(r.name||'').toLowerCase().includes(search.toLowerCase()))).map(p=>{const a=results.find(r=>r.phone===p.phone&&r.round_num===1),b=results.find(r=>r.phone===p.phone&&r.round_num===2);return <tr key={p.phone}><td><b>{p.name}</b><small>{p.phone}</small></td><td>{a?<>{a.name}<small>{a.code}</small></>:'No participó'}</td><td>{b?<>{b.blank?'Seguí participando':b.name}<small>{b.code||''}</small></>:a?'Sin girar aún':'No habilitado'}</td></tr>})}</tbody></table></div><button className="ghost" onClick={()=>exportCsv(people,results)}>Descargar CSV (abre en Excel)</button></div>
+  </>}</section>}
+  </main><footer>Entre Cielos · Fiesta de fin de año 2026</footer></>;
+}
+function Award({award,compact=false}){return <div className={'award '+(compact?'compact':'')}><span>🎉</span><p>{award.round_num===1?'Premio 1':'Premio 2'}</p><h2>{award.blank?'Seguí participando':award.name}</h2>{award.image_url&&<img className="prizeImage" src={award.image_url} alt={award.name}/>}<p>{award.provider}</p>{award.code&&<strong className="code">{award.code}</strong>}</div>}
+function Wheel({n}){const colors=['#a88b57','#1c4835','#deb975','#376e51','#f6e5b7','#25533c'];return <div className="wheel" style={{background:`conic-gradient(${Array.from({length:Math.max(2,Math.min(25,n))},(_,i)=>`${colors[i%colors.length]} ${i/Math.max(2,Math.min(25,n))*100}% ${(i+1)/Math.max(2,Math.min(25,n))*100}%`).join(',')})`}}><div className="wheelCenter">ENTRE<br/>ESTRELLAS</div></div>}
+function Stat({n,t}){return <div className="stat"><small>{t}</small><strong>{n}</strong></div>}
+function exportCsv(people,results){const cols=['Colaborador','Celular','Premio 1','Código 1','Premio 2','Código 2'];const cells=people.map(p=>{const a=results.find(r=>r.phone===p.phone&&r.round_num===1),b=results.find(r=>r.phone===p.phone&&r.round_num===2);return[p.name,p.phone,a?.name||'',a?.code||'',b?.name||(b?.blank?'Seguí participando':''),b?.code||'']});const csv='\uFEFF'+[cols,...cells].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='entre-estrellas-resultados.csv';a.click();URL.revokeObjectURL(a.href)}
+createRoot(document.getElementById('root')).render(<App/>);
