@@ -117,7 +117,7 @@ function Reveal({award,revealed,onReveal,onContinue}){
 }
 function Award({award,compact=false}){
  const name=award.name||'',provider=award.provider||'';
- const photos=[[/zuccardi|piedra infinita/i,'photo-1517248135467-4c7edcad34c4'],[/vigil|enemigo|vino/i,'photo-1510812431401-41d2bd2722f3'],[/bombones/i,'photo-1549007994-cb92caebd54b'],[/pádel|padel/i,'photo-1622279457486-62dcc4a431d6'],[/tenis/i,'photo-1595435934249-5df7ed86e1c0'],[/hab|noche/i,'photo-1611892440504-42a792e24d32'],[/video/i,'photo-1485846234645-a62644f84728'],[/nafta/i,'photo-1545459720-aac8509eb02c']];
+ const photos=[[/spa|hamam|profundidades|masaje/i,'photo-1540555700478-4be289fbecef'],[/nube|cena|almuerzo|restaurante|gastronom/i,'photo-1517248135467-4c7edcad34c4'],[/zuccardi|piedra infinita/i,'photo-1517248135467-4c7edcad34c4'],[/vigil|enemigo|vino/i,'photo-1510812431401-41d2bd2722f3'],[/bombones/i,'photo-1549007994-cb92caebd54b'],[/pádel|padel/i,'photo-1622279457486-62dcc4a431d6'],[/tenis/i,'photo-1595435934249-5df7ed86e1c0'],[/hab|noche/i,'photo-1611892440504-42a792e24d32'],[/video/i,'photo-1485846234645-a62644f84728'],[/nafta/i,'photo-1545459720-aac8509eb02c']];
  const photo=photos.find(t=>t[0].test(provider+' '+name))?.[1];
  const src=award.image_url||(photo?'https://images.unsplash.com/'+photo+'?auto=format&fit=crop&w=1000&q=85':'');
  return <article className={'award premiumAward luxuryVoucher '+(compact?'compact':'')+(award.blank?' blankVoucher':'')}>
