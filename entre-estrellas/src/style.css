@@ -35,3 +35,20 @@
 
 @keyframes ecWheelSpin { from { transform:rotate(0deg); } to { transform:rotate(2160deg); } }
 @media(prefers-reduced-motion:reduce){.wheel{animation-duration:.1s!important;}}
+
+
+/* Compact portrait scratch voucher; canvas follows the actual voucher bounds. */
+.game .scratchArea{width:min(100%,260px);max-width:260px;margin-inline:auto}
+.game .scratchArea .award.premiumAward.luxuryVoucher{grid-template-columns:minmax(0,1fr);padding:5px}
+.game .scratchArea .voucherPhoto{min-height:100px;height:100px;max-height:100px;border-radius:8px 8px 0 0}
+.game .scratchArea .voucherPhoto:after{background:linear-gradient(180deg,transparent 55%,#0b241b 100%)}
+.game .scratchArea .voucherContent{padding:8px 10px 10px}
+.game .scratchArea .voucherBrand{padding:4px 8px;margin-bottom:4px}
+.game .scratchArea .voucherBrand img{width:110px}
+.game .scratchArea .voucherYear,.game .scratchArea .voucherSimulation{margin-bottom:5px}
+.game .scratchArea .luxuryVoucher h2{font-size:21px;line-height:1.1;margin:6px 0 8px}
+.game .scratchArea .awardSponsor{padding:5px 0;margin-bottom:5px}
+.game .scratchArea .awardSponsor strong{font-size:17px;margin:3px 0}
+.game .scratchArea .awardSponsor p,.game .scratchArea .awardTest{font-size:10px;line-height:1.25;margin:3px 0}
+.game .scratchArea .awardCode strong{font-size:15px;margin:3px 0}
+@media(max-width:720px){.game .revealPage{gap:6px}.game .revealPage>svg{width:32px;height:32px}.game .revealPage h1{font-size:28px;margin:4px 0 8px}.game .revealPage>p{margin:6px 0}}
