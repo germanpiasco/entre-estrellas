@@ -10,3 +10,25 @@
 
 /* Luxury photographic vouchers */
 .award.premiumAward.luxuryVoucher,.scratchArea .award.premiumAward.luxuryVoucher{position:relative;display:grid;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr);width:100%;max-width:760px;margin:20px auto;padding:7px;background:#0b241b;color:#fff0d0;border:1px solid #e2bc75;border-radius:15px;box-shadow:inset 0 0 0 4px #0b241b,inset 0 0 0 5px #b89453,0 15px 40px #0006;overflow:hidden;min-height:0}.voucherPhoto{position:relative;min-height:260px;overflow:hidden;border-radius:8px 0 0 8px;background:radial-gradient(ellipse at top,#48614b,#0b241b)}.voucherPhoto img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}.voucherPhoto:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,#0b241b 100%)}.voucherContent{position:relative;padding:20px 16px;text-align:center;align-self:center;min-width:0}.voucherBrand{display:inline-block;background:#fff;padding:8px 12px;border-radius:3px;margin-bottom:10px}.voucherBrand img{display:block;width:150px;max-width:100%;height:auto}.voucherYear{color:#f1cf90;font-size:10px;letter-spacing:.18em;margin-bottom:12px}.voucherSimulation{display:inline-block;border:1px solid #e2bc75;color:#fff0d0;border-radius:20px;padding:4px 9px;font-size:9px;margin-bottom:14px}.luxuryVoucher .awardEyebrow,.luxuryVoucher .awardCode{color:#f1cf90;font-size:10px;letter-spacing:.13em}.luxuryVoucher h2,.luxuryVoucher.compact h2{color:#fff0d0;font-family:Georgia,serif;font-weight:400;font-size:clamp(23px,3.6vw,36px);line-height:1.13;margin:12px 0 18px;overflow-wrap:anywhere}.luxuryVoucher .awardSponsor{border-color:#b89453;padding:12px 0;margin-bottom:12px}.luxuryVoucher .awardSponsor strong{color:#fff0d0;font-size:24px;font-weight:400}.luxuryVoucher .awardSponsor p,.luxuryVoucher .awardTest{color:#e8ddc7;font-size:11px}.luxuryVoucher .awardCode strong{color:#f1cf90}.luxuryVoucher:before,.luxuryVoucher:after{content:none!important}.luxuryVoucher:not(:has(.voucherPhoto)){grid-template-columns:1fr}.scratchArea{width:min(100%,760px)}.scratchArea .award.premiumAward.luxuryVoucher{margin:0}.scratchArea canvas{z-index:3}@media(max-width:560px){.award.premiumAward.luxuryVoucher,.scratchArea .award.premiumAward.luxuryVoucher{grid-template-columns:1fr}.voucherPhoto{min-height:190px;border-radius:8px 8px 0 0}.voucherPhoto:after{background:linear-gradient(180deg,transparent 45%,#0b241b 100%)}.voucherContent{padding:12px 15px 20px}}
+
+/* Mobile participant experience */
+@media(max-width:720px){
+.page:has(.game){padding:8px 8px 24px;width:100%}
+.game{width:100%;padding:20px 12px;border-radius:16px;min-width:0}
+.game h1{font-size:clamp(28px,8vw,36px);overflow-wrap:anywhere}
+.game .stack{margin-top:20px;width:100%}
+.game input{font-size:16px;min-height:50px}
+.game .primary,.game .ghost{min-height:48px;width:100%;font-size:16px}
+.game .boxes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.game .giftbox{flex:0 0 calc((100% - 16px)/3);min-height:112px}
+.game .giftbox small{font-size:12px}
+.game .giftbox:hover{transform:none}
+.game .scratchArea{width:100%;max-width:100%;isolation:isolate}
+.game .scratchArea canvas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.game .revealPage{width:100%;min-width:0;gap:10px}
+.game .luxuryVoucher{grid-template-columns:minmax(0,1fr)!important}
+.game .voucherPhoto{min-height:150px;max-height:180px}
+.game .voucherContent{padding:12px 10px 18px}
+.game .christmasCard{padding:24px 16px}
+.game .wheel{width:min(100%,320px);height:auto;aspect-ratio:1}
+}
