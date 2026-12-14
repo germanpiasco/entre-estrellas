@@ -19,6 +19,7 @@ function App(){
   const [name,setName]=useState(''); const [phone,setPhone]=useState('');
   const [state,setState]=useState({stage:'simulation',registration_open:true});
   const [prizes,setPrizes]=useState([]); const [mine,setMine]=useState([]);
+  const [completed,setCompleted]=useState(null);
   const [preview,setPreview]=useState(null); const [scratch,setScratch]=useState(false); const [error,setError]=useState('');
   const playLock=useRef(false);
   const [loading,setLoading]=useState(false); const [view,setView]=useState(location.pathname.startsWith('/admin')?'admin':'play');
@@ -73,7 +74,7 @@ function App(){
   {demoMode&&<Info>Vista demostrativa: conectá Supabase y ejecutá el SQL de instalación para activar el sorteo real.</Info>}
   {error&&<div className="error" role="alert">{error}</div>}
   {view==='play'?<section className="panel game">
-    {preview?<Reveal award={preview} revealed={scratch} onReveal={()=>setScratch(true)} onContinue={()=>{setPreview(null);setScratch(false)}}/>:!person?<><div className="heroicon"><Gift size={45}/></div><h1>Bienvenido a Entre Estrellas</h1><p className="muted">Registrate para descubrir tu premio.</p><form onSubmit={register} className="stack"><label>Nombre y apellido<input value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Germán Piasco" required/></label><label>Celular<input inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Ej. 2615550123" required/></label><button className="primary" disabled={loading}>Ingresar <ChevronRight size={18}/></button></form></>:
+    {person&&(completed?.stage===state.stage||localStorage.getItem('entre-estrellas-completed-'+person.phone+'-'+state.stage)==='1'||(state.stage==='round1'&&first&&!preview)||(state.stage==='round2'&&second&&!preview))?<ChristmasCard/>:preview?<Reveal award={preview} revealed={scratch} onReveal={()=>setScratch(true)} onContinue={()=>{setCompleted({stage:state.stage});if(state.stage==='simulation')localStorage.setItem('entre-estrellas-completed-'+person.phone+'-'+state.stage,'1');setPreview(null);setScratch(false)}}/>:!person?<><div className="heroicon"><Gift size={45}/></div><h1>Bienvenido a Entre Estrellas</h1><p className="muted">Registrate para descubrir tu premio.</p><form onSubmit={register} className="stack"><label>Nombre y apellido<input value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Germán Piasco" required/></label><label>Celular<input inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Ej. 2615550123" required/></label><button className="primary" disabled={loading}>Ingresar <ChevronRight size={18}/></button></form></>:
     <><span className="eyebrow">BIENVENIDO/A</span><h1>{person.name}</h1>
     {state.stage==='simulation'||state.stage==='round1'?<>
       {state.stage==='simulation'&&<Info>Estás en el simulacro. Los premios de prueba no afectan los reales.</Info>}
@@ -97,6 +98,7 @@ function App(){
   </>}</section>}
   </main><footer>Entre Cielos · Fiesta de fin de año 2026</footer></>;
 }
+function ChristmasCard(){return <article className="christmasCard"><div className="holidayDecor" aria-hidden="true">✦ ❄ ✦ ❄ ✦</div><div className="hotelWordmark">ENTRE CIELOS<small>WINE & WELLNESS</small></div><h1>¡Felices fiestas!</h1><p>Esperamos que disfrutes mucho de tu premio. Te invitamos a retirarlo en Administración, donde estará esperándote.</p><div className="holidayReminder"><Gift size={32}/><strong>¡No olvides retirar también tu caja navideña!</strong></div><p>Gracias por tu compromiso, dedicación y por formar parte de Entre Cielos durante este año.</p><p className="holidaySignature">Con nuestros mejores deseos,<br/>Equipo Entre Cielos.</p><div className="holidayDecor" aria-hidden="true">✦ ❄ ✦</div></article>}
 function Reveal({award,revealed,onReveal,onContinue}){
  const canvas=useRef(null), last=useRef(null), cells=useRef(new Set());
  useEffect(()=>{if(revealed||!canvas.current)return;const c=canvas.current,x=c.getContext('2d');const g=x.createLinearGradient(0,0,320,180);g.addColorStop(0,'#9b783d');g.addColorStop(.5,'#f8e4ae');g.addColorStop(1,'#b28a49');x.fillStyle=g;x.fillRect(0,0,320,180);x.fillStyle='#302619';x.font='bold 20px sans-serif';x.textAlign='center';x.fillText('RASPA TU REGALO',160,94);},[revealed]);
