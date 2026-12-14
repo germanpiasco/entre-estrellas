@@ -28,7 +28,7 @@ function App(){
   const [people,setPeople]=useState([]); const [results,setResults]=useState([]);
   const [prizeForm,setPrizeForm]=useState({name:'',provider:'',quantity:1,image_url:''}); const [search,setSearch]=useState('');
   const demoMode=!isConfigured;
-  const playerKey='entre-estrellas-phone-v2';
+  const playerKey='entre-estrellas-phone-v3';
   const stageLabel={simulation:'Simulacro',round1:'Primera ronda',round2:'Segunda ronda',finished:'Sorteo finalizado'}[state.stage]||state.stage;
 
   async function load(){
@@ -74,7 +74,7 @@ function App(){
   {demoMode&&<Info>Vista demostrativa: conectá Supabase y ejecutá el SQL de instalación para activar el sorteo real.</Info>}
   {error&&<div className="error" role="alert">{error}</div>}
   {view==='play'?<section className="panel game">
-    {person&&(completed?.stage===state.stage||localStorage.getItem('entre-estrellas-completed-v2-'+person.phone+'-'+state.stage)==='1'||(state.stage==='round1'&&first&&!preview)||(state.stage==='round2'&&second&&!preview))?<ChristmasCard/>:preview?<Reveal award={preview} revealed={scratch} onReveal={()=>setScratch(true)} onContinue={()=>{setCompleted({stage:state.stage});if(state.stage==='simulation')localStorage.setItem('entre-estrellas-completed-v2-'+person.phone+'-'+state.stage,'1');setPreview(null);setScratch(false)}}/>:!person?<><div className="heroicon"><Gift size={45}/></div><h1>Bienvenido a Entre Cielos</h1><p className="muted">Registrate para descubrir tu premio.</p><form onSubmit={register} className="stack"><label>Nombre y apellido<input value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Germán Piasco" required/></label><label>Celular<input inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Ej. 2615550123" required/></label><button className="primary" disabled={loading}>Ingresar <ChevronRight size={18}/></button></form></>:
+    {person&&(completed?.stage===state.stage||localStorage.getItem('entre-estrellas-completed-v3-'+person.phone+'-'+state.stage)==='1'||(state.stage==='round1'&&first&&!preview)||(state.stage==='round2'&&second&&!preview))?<ChristmasCard/>:preview?<Reveal award={preview} revealed={scratch} onReveal={()=>setScratch(true)} onContinue={()=>{setCompleted({stage:state.stage});if(state.stage==='simulation')localStorage.setItem('entre-estrellas-completed-v3-'+person.phone+'-'+state.stage,'1');setPreview(null);setScratch(false)}}/>:!person?<><div className="heroicon"><Gift size={45}/></div><h1>Bienvenido a Entre Cielos</h1><p className="muted">Registrate para descubrir tu premio.</p><form onSubmit={register} className="stack"><label>Nombre y apellido<input value={name} onChange={e=>setName(e.target.value)} placeholder="Ej. Germán Piasco" required/></label><label>Celular<input inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Ej. 2615550123" required/></label><button className="primary" disabled={loading}>Ingresar <ChevronRight size={18}/></button></form></>:
     <><span className="eyebrow">BIENVENIDO/A</span><h1>{person.name}</h1>
     {state.stage==='simulation'||state.stage==='round1'?<>
       {state.stage==='simulation'&&<Info>Estás en el simulacro. Los premios de prueba no afectan los reales.</Info>}
