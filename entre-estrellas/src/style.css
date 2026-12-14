@@ -32,3 +32,6 @@
 .game .christmasCard{padding:24px 16px}
 .game .wheel{width:min(100%,320px);height:auto;aspect-ratio:1}
 }
+
+@keyframes ecWheelSpin { from { transform:rotate(0deg); } to { transform:rotate(2160deg); } }
+@media(prefers-reduced-motion:reduce){.wheel{animation-duration:.1s!important;}}
