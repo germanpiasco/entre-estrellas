@@ -21,7 +21,8 @@ function App(){
   const [prizes,setPrizes]=useState([]); const [mine,setMine]=useState([]);
   const [preview,setPreview]=useState(null); const [scratch,setScratch]=useState(false); const [error,setError]=useState('');
   const [loading,setLoading]=useState(false); const [view,setView]=useState(location.pathname.startsWith('/admin')?'admin':'play');
-  const [adminSession,setAdminSession]=useState(null); const [adminKey,setAdminKey]=useState('');
+  const [adminSession,setAdminSession]=useState(null);
+  useEffect(()=>{if(view!=='admin'||!supabase)return;let active=true;async function check(session){if(!session){if(active)setAdminSession(null);return;}const {data,error}=await supabase.rpc('admin_verify',{p_pin:''});if(active){setAdminSession(!error&&data?session:null);if(error||!data)setError('Cuenta no autorizada o migración pendiente');}}supabase.auth.getSession().then(({data})=>check(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>check(session),0)});return()=>{active=false;subscription.unsubscribe()};},[view]);
   const [people,setPeople]=useState([]); const [results,setResults]=useState([]);
   const [prizeForm,setPrizeForm]=useState({name:'',provider:'',quantity:1,image_url:''}); const [search,setSearch]=useState('');
   const demoMode=!isConfigured;
@@ -35,12 +36,12 @@ function App(){
   }
   async function loadMine(mobile){ if(!supabase||!mobile)return; const {data}=await supabase.rpc('get_my_awards',{p_phone:mobile});setMine(data||[]); }
   async function loadAdmin(){ if(!supabase||!adminSession)return;
-    const [a,b]=await Promise.all([supabase.rpc('admin_people',{p_pin:adminSession}),supabase.rpc('admin_results',{p_pin:adminSession})]);
+    const [a,b]=await Promise.all([supabase.rpc('admin_people',{p_pin:''}),supabase.rpc('admin_results',{p_pin:''})]);
     if(a.error||b.error){setError(a.error?.message||b.error?.message);return;}
     setPeople(a.data||[]);setResults(b.data||[]);
   }
   useEffect(()=>{if(!supabase)return;
-    const remembered=localStorage.getItem(playerKey);if(remembered){setPhone(remembered);supabase.rpc('register_player',{p_name:'Usuario existente',p_phone:remembered}).then(({data})=>{if(data)setPerson(data)});loadMine(remembered);}
+    const remembered=localStorage.getItem(playerKey);if(remembered&&view==='play'){setPhone(remembered);supabase.rpc('register_player',{p_name:'Usuario existente',p_phone:remembered}).then(({data})=>{if(data)setPerson(data)});loadMine(remembered);}
     load();const channel=supabase.channel('entre-estrellas-updates').on('postgres_changes',{event:'*',schema:'public',table:'event_state'},()=>load()).on('postgres_changes',{event:'*',schema:'public',table:'prize_units'},()=>load()).subscribe();
     const interval=setInterval(()=>{load();const mobile=localStorage.getItem(playerKey);if(mobile)loadMine(mobile);},6000);
     return()=>{clearInterval(interval);supabase.removeChannel(channel)};
@@ -60,14 +61,14 @@ function App(){
     if(error){setError(error.message);return;}
     setPreview(data);setScratch(false);await loadMine(person.phone);await load();
   }
-  async function action(method,args={}){setError('');setLoading(true);const {error}=await supabase.rpc(method,{p_pin:adminSession,...args});setLoading(false);if(error)setError(error.message);else{await load();await loadAdmin();}}
-  async function login(e){e.preventDefault();setError('');if(!supabase){setError('Configurá Supabase para utilizar el panel real.');return;}const {data,error}=await supabase.rpc('admin_verify',{p_pin:adminKey});if(error||!data){setError('PIN inválido');return;}setAdminSession(adminKey);}
+  async function action(method,args={}){setError('');setLoading(true);const {error}=await supabase.rpc(method,{p_pin:'',...args});setLoading(false);if(error)setError(error.message);else{await load();await loadAdmin();}}
+  async function login(e){e.preventDefault();setError('');if(!supabase)return;const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/admin'}});if(error)setError(error.message);}
   async function addPrize(e){e.preventDefault();await action('admin_add_prize', {p_name:prizeForm.name,p_provider:prizeForm.provider,p_quantity:Number(prizeForm.quantity),p_image_url:prizeForm.image_url||null});setPrizeForm({name:'',provider:'',quantity:1,image_url:''});}
   const eligible=results.filter(r=>r.round_num===1).length;
   const assigned=prizes.filter(p=>p.status==='assigned').length;
   const available=prizes.filter(p=>p.status==='available').length;
   const counts=rouletteCounts(eligible,available);
-  return <><Header status={stageLabel}/><main className="page"><div className="tabs"><button className={view==='play'?'active':''} onClick={()=>setView('play')}>Participar</button><button className={view==='admin'?'active':''} onClick={()=>setView('admin')}>Administración</button></div>
+  return <><Header status={stageLabel}/><main className="page">
   {demoMode&&<Info>Vista demostrativa: conectá Supabase y ejecutá el SQL de instalación para activar el sorteo real.</Info>}
   {error&&<div className="error" role="alert">{error}</div>}
   {view==='play'?<section className="panel game">
@@ -81,8 +82,8 @@ function App(){
     </>:<Info>El sorteo finalizó. ¡Gracias por participar!</Info>}
     {preview&&<div className="modalOverlay"><div className="reveal panel"><button className="close" onClick={()=>{setPreview(null);setScratch(false)}} aria-label="Cerrar">×</button><Sparkles size={36} color="#d5b477"/><h2>{state.stage==='round2'?'Tu resultado':'¡Descubrí tu regalo!'}</h2>{!scratch?<button className="scratch" onClick={()=>setScratch(true)}>✨ Tocá para revelar ✨</button>:<><h2>{preview.blank?'Seguí participando':preview.name}</h2>{preview.image_url&&<img className="prizeImage" src={preview.image_url} alt={preview.name}/>}<p>{preview.provider||''}</p>{preview.code&&<strong className="code">{preview.code}</strong>}<p className="muted">{preview.simulation?'Premio de simulacro':'Resultado guardado en tu registro'}</p></>}<button className="ghost" onClick={()=>{setPreview(null);setScratch(false)}}>Cerrar</button></div></div>}
     </>}
-  </section>:<section className="panel admin">{!adminSession?<><h1>Administración</h1><p className="muted">Acceso restringido al organizador.</p><form onSubmit={login} className="stack"><label>PIN de administración<input type="password" value={adminKey} onChange={e=>setAdminKey(e.target.value)} required /></label><button className="primary">Ingresar <ShieldCheck size={18}/></button></form></>:<>
-    <h1>Panel de administración</h1><div className="stats"><Stat n={people.length} t="Registrados"/><Stat n={prizes.length} t="Premios totales"/><Stat n={assigned} t="Asignados"/><Stat n={available} t="Disponibles"/></div>
+  </section>:<section className="panel admin">{!adminSession?<><h1>Administración</h1><p className="muted">Acceso restringido al organizador.</p><form onSubmit={login} className="stack"><button className="primary">Ingresar con Google <ShieldCheck size={18}/></button></form></>:<>
+    <h1>Panel de administración</h1><button className="ghost" onClick={()=>supabase.auth.signOut()}>Cerrar sesión</button><div className="stats"><Stat n={people.length} t="Registrados"/><Stat n={prizes.length} t="Premios totales"/><Stat n={assigned} t="Asignados"/><Stat n={available} t="Disponibles"/></div>
     <div className="controls"><h2>Control de las rondas</h2><p>Etapa actual: <b>{stageLabel}</b></p>
       {state.stage==='simulation'&&<><Info>Modo simulacro activo. Los registros se conservan al iniciar la ronda real; los resultados de prueba no.</Info><label className="check"><input type="checkbox" checked={state.registration_open} onChange={()=>action('admin_toggle_registration',{p_open:!state.registration_open})}/> Registro abierto</label><button className="primary" disabled={loading||people.length===0||prizes.length<people.length} onClick={()=>{if(confirm('¿Iniciar ronda 1 y finalizar el simulacro?'))action('admin_start_round1')}}>Iniciar ronda 1 <Play size={17}/></button></>}
       {state.stage==='round1'&&<><p>Personas con Premio 1: <b>{eligible} / {people.length}</b></p><button className="primary" disabled={loading||!eligible||!available} onClick={()=>{if(confirm(`¿Cerrar la primera ronda y habilitar la ruleta para ${eligible} colaboradores? Los demás no podrán jugar.`))action('admin_start_round2')}}>Iniciar ronda 2 <CircleDot size={18}/></button>{eligible<people.length&&<Info>{people.length-eligible} personas registradas todavía no participaron. Si avanzás, quedarán fuera de la ruleta.</Info>}</>}
